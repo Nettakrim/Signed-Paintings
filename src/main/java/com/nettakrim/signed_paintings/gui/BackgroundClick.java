@@ -16,7 +16,7 @@ public class BackgroundClick extends AbstractWidget {
     }
 
     @Override
-    protected void extractWidgetRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {}
+    protected void extractWidgetRenderState(GuiGraphicsExtractor graphics) {}
 
     @Override
     protected void updateWidgetNarration(NarrationElementOutput builder) {}

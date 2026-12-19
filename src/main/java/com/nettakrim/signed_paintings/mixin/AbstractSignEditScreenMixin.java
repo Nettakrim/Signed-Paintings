@@ -12,7 +12,6 @@ import com.nettakrim.signed_paintings.rendering.SignSideInfo;
 import com.nettakrim.signed_paintings.util.ImageManager;
 import com.nettakrim.signed_paintings.util.SignByteMapper;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -26,7 +25,6 @@ import net.minecraft.client.gui.screens.inventory.SignEditScreen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.StandingSignBlock;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.level.block.entity.SignText;
@@ -101,12 +99,13 @@ public abstract class AbstractSignEditScreenMixin extends Screen implements Abst
     @Shadow
     protected abstract void setMessage(String message);
 
+    // TODO: extract sign background now implemented seperately in each inheritor, title now seperate widget
     @WrapWithCondition(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;centeredText(Lnet/minecraft/client/gui/Font;Lnet/minecraft/network/chat/Component;III)V"))
-    private boolean shouldRenderTitle(GuiGraphicsExtractor context, Font font, Component text, int x, int y, int color){
+    private boolean shouldRenderTitle(GuiGraphicsExtractor graphics, Font font, Component text, int x, int y, int color){
         return !isInfoCorrect();
     }
 
-    @WrapOperation(method = "extractSign", at = @At(value = "INVOKE", target = "Lorg/joml/Matrix3x2fStack;translate(FF)Lorg/joml/Matrix3x2f;"))
+    @WrapOperation(method = "extractSignBackground", at = @At(value = "INVOKE", target = "Lorg/joml/Matrix3x2fStack;translate(FF)Lorg/joml/Matrix3x2f;"))
     private Matrix3x2f translateForRender(Matrix3x2fStack instance, float x, float y, Operation<Matrix3x2f> original){
         if (isInfoCorrect()) {
             float offset = 0f;
@@ -136,9 +135,9 @@ public abstract class AbstractSignEditScreenMixin extends Screen implements Abst
     }
 
     @Override
-    public void extractBackground(@NonNull GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+    public void extractBackground(@NonNull GuiGraphicsExtractor context) {
         if (!isInfoCorrect() || UIHelper.isBackgroundEnabled()) {
-            super.extractBackground(context, mouseX, mouseY, delta);
+            super.extractBackground(context);
         }
     }
 
@@ -158,10 +157,10 @@ public abstract class AbstractSignEditScreenMixin extends Screen implements Abst
         int y = FabricLoader.getInstance().isModLoaded("stendhal") ? 40 : (this.height / 4 + 144);
 
         disclaimer = new StringWidget(0, y-43, this.width, 25, Component.empty(), font);
-        disclaimer.visible = false;
+        disclaimer.setVisible(false);
         addRenderableWidget(disclaimer);
 
-        createButton = Button.builder(Component.translatable(SignedPaintingsClient.MODID + ".create_prompt"), button -> this.createPainting()).bounds(this.width / 2 - 100, y-25, 200, 20).build();
+        createButton = Button.builder(Component.translatable(SignedPaintingsClient.MODID + ".create_prompt"), _ -> this.createPainting()).bounds(this.width / 2 - 100, y-25, 200, 20).build();
         addRenderableWidget(createButton);
         addWidget(createButton);
 
@@ -176,7 +175,7 @@ public abstract class AbstractSignEditScreenMixin extends Screen implements Abst
         SignSideInfo sideInfo = ((SignBlockEntityAccessor)sign).signedPaintings$getSideInfo(slot == SignTextSlot.FRONT);
         String currentUrl = sideInfo.getUrl();
         if (correct || currentUrl.isBlank() || currentUrl.equals("https://") || currentUrl.startsWith(SignByteMapper.INITIALIZER_STRING)) {
-            createButton.visible = false;
+            createButton.setVisible(false);
         } else {
             url = currentUrl;
 
@@ -194,8 +193,8 @@ public abstract class AbstractSignEditScreenMixin extends Screen implements Abst
 
 
     @Inject(at = @At("TAIL"), method = "<init>(Lnet/minecraft/world/level/block/entity/SignBlockEntity;Lnet/minecraft/world/level/block/entity/SignTextSlot;ZLnet/minecraft/network/chat/Component;)V")
-    private void onScreenOpen(SignBlockEntity blockEntity, SignTextSlot slot, boolean filtered, Component title, CallbackInfo ci) {
-        SignedPaintingsClient.currentSignEdit = new SignEditingInfo(blockEntity, this);
+    private void onScreenOpen(SignBlockEntity sign, SignTextSlot slot, boolean filtered, Component title, CallbackInfo ci) {
+        SignedPaintingsClient.currentSignEdit = new SignEditingInfo(sign, this);
     }
 
     @Inject(at = @At("TAIL"), method = "onDone")
@@ -281,8 +280,8 @@ public abstract class AbstractSignEditScreenMixin extends Screen implements Abst
         String[] newMessages = new String[messages.length];
         System.arraycopy(messages, 0, newMessages, 0, messages.length);
 
-        selectionStart = Mth.clamp(selectionStart, 0, newMessages[line].length());
-        selectionEnd = Mth.clamp(selectionEnd, 0, newMessages[line].length());
+        selectionStart = Math.clamp(selectionStart, 0, newMessages[line].length());
+        selectionEnd = Math.clamp(selectionEnd, 0, newMessages[line].length());
         if (selectionStart > selectionEnd) {
             int temp = selectionEnd;
             selectionEnd = selectionStart;
@@ -314,7 +313,7 @@ public abstract class AbstractSignEditScreenMixin extends Screen implements Abst
             line++;
             newMessages[line] = lineText.substring(index) + newMessages[line];
         }
-        cursor = Mth.clamp(cursor, 0, newMessages[cursorRow].length());
+        cursor = Math.clamp(cursor, 0, newMessages[cursorRow].length());
 
         for (int i = 0; i < messages.length; i++) {
             this.messages[i] = newMessages[i];
@@ -343,7 +342,7 @@ public abstract class AbstractSignEditScreenMixin extends Screen implements Abst
         String key = blocked ? (isExisting ? ".trust" : ".create_trust") : ".create";
         createButton.setMessage(Component.translatable(SignedPaintingsClient.MODID + key));
         createButton.setTooltip(Tooltip.create(Component.translatable(SignedPaintingsClient.MODID + key+"_info", domain.substring(start, domain.length()-1), Component.translatable(SignedPaintingsClient.MODID + ".trust_disclaimer"))));
-        createButton.visible = true;
+        createButton.setVisible(true);
 
         if (url.startsWith("https://media.discordapp.net")) {
             url = url.replace("format=webp", "format=png");
@@ -374,7 +373,7 @@ public abstract class AbstractSignEditScreenMixin extends Screen implements Abst
     @Unique
     private void activateDisclaimer(Component text) {
         disclaimer.setMessage(text);
-        disclaimer.visible = true;
+        disclaimer.setVisible(true);
         disclaimer.setX((width - disclaimer.getWidth()) / 2);
     }
 
@@ -382,8 +381,8 @@ public abstract class AbstractSignEditScreenMixin extends Screen implements Abst
     private void createPainting() {
         SignedPaintingsClient.imageManager.trustDomain(domain);
         SignedPaintingsClient.imageManager.blockPromptedDomains.remove(domain);
-        createButton.visible = false;
-        disclaimer.visible = false;
+        createButton.setVisible(false);
+        disclaimer.setVisible(false);
 
         if (url == null) return;
 
@@ -405,11 +404,11 @@ public abstract class AbstractSignEditScreenMixin extends Screen implements Abst
     @Override
     public void signedPaintings$setVisibility(boolean to) {
         for (AbstractWidget clickableWidget : UIHelper.getButtons()) {
-            clickableWidget.visible = to;
+            clickableWidget.setVisible(to);
         }
 
         if (doneButton != null) {
-            doneButton.visible = !to;
+            doneButton.setVisible(!to);
         } else {
             // stendhal compat
             if (createButton == null) {
@@ -421,9 +420,9 @@ public abstract class AbstractSignEditScreenMixin extends Screen implements Abst
             // doing nothing here causes everything to break moments later
             // just force closing the screen stops this
             // TODO: fix this properly?
-            Minecraft.getInstance().schedule(() -> Minecraft.getInstance().setScreenAndShow(null));
-            signField = new TextFieldHelper(() -> "", (s) -> {}, () -> "", (s) -> {}, (s) -> true);
-            onInit(null);
+            //Minecraft.getInstance().schedule(() -> Minecraft.getInstance().setScreenAndShow(null));
+            //signField = new TextFieldHelper(() -> "", (s) -> {}, () -> "", (s) -> {}, (s) -> true);
+            //onInit(null);
         }
     }
 

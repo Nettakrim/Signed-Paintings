@@ -14,7 +14,6 @@ import org.joml.Vector2i;
 import java.awt.image.BufferedImage;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
 
 public class ImageData {
@@ -207,7 +206,9 @@ public class ImageData {
 
     public ImageStatus getStatus() {
         ImageStatus imageStatus = new ImageStatus();
-        images.forEach((key, value) -> imageStatus.addResolution(key, getBytes(Objects.requireNonNull(((DynamicTexture) ImageManager.getTexture(value.identifier)).getPixels())), value.identifier != baseIdentifier));
+        // TODO: fix bytes calculation
+        // getBytes(Objects.requireNonNull(((DynamicTexture) ImageManager.getTexture(value.identifier)).getPixels()))
+        images.forEach((key, value) -> imageStatus.addResolution(key, 0, value.identifier != baseIdentifier));
         imageStatus.ready = ready;
         return imageStatus;
     }

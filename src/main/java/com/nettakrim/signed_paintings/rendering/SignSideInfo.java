@@ -4,7 +4,6 @@ import com.nettakrim.signed_paintings.SignedPaintingsClient;
 import com.nettakrim.signed_paintings.access.SignBlockEntityAccessor;
 import com.nettakrim.signed_paintings.util.ImageData;
 import com.nettakrim.signed_paintings.util.SignByteMapper;
-import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.level.block.entity.SignText;
 import org.joml.Vector3f;
@@ -246,8 +245,8 @@ public class SignSideInfo {
             String[] parts = s.split("[/:]");
             float[] values = new float[2];
             try {
-                values[0] = Mth.clamp(Float.parseFloat(parts[0]), 1f/32f, 64f);
-                values[1] = Mth.clamp(Float.parseFloat(parts[1]), 1f/32f, 64f);
+                values[0] = Math.clamp(Float.parseFloat(parts[0]), 1f/32f, 64f);
+                values[1] = Math.clamp(Float.parseFloat(parts[1]), 1f/32f, 64f);
             } catch (Exception ignored) {
                 return false;
             }
@@ -258,7 +257,7 @@ public class SignSideInfo {
 
         private boolean tryParseXOffset(String s) {
             try {
-                this.offsetVec.x = Mth.clamp(Float.parseFloat(s), -64f, 64f);
+                this.offsetVec.x = Math.clamp(Float.parseFloat(s), -64f, 64f);
             } catch (Exception ignored) {
                 return false;
             }
@@ -267,7 +266,7 @@ public class SignSideInfo {
 
         private boolean tryParseYOffset(String s) {
             try {
-                this.offsetVec.y = Mth.clamp(Float.parseFloat(s), -64f, 64f);
+                this.offsetVec.y = Math.clamp(Float.parseFloat(s), -64f, 64f);
             } catch (Exception ignored) {
                 return false;
             }
@@ -276,7 +275,7 @@ public class SignSideInfo {
 
         private boolean tryParseZOffset(String s) {
             try {
-                this.offsetVec.z = Mth.clamp(Float.parseFloat(s), -64f, 64f);
+                this.offsetVec.z = Math.clamp(Float.parseFloat(s), -64f, 64f);
             } catch (Exception ignored) {
                 return false;
             }
@@ -300,7 +299,7 @@ public class SignSideInfo {
 
         private boolean tryParsePixelsPerBlock(String s) {
             try {
-                this.pixelsPerBlock = Mth.clamp(Float.parseFloat(s), 0, 1024);
+                this.pixelsPerBlock = Math.clamp(Float.parseFloat(s), 0, 1024);
             } catch (Exception ignored) {
                 return false;
             }

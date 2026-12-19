@@ -7,6 +7,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.MultiLineTextWidget;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import org.jspecify.annotations.NonNull;
 
 public class DomainWarningScreen extends Screen {
     private final String domain;
@@ -24,15 +25,15 @@ public class DomainWarningScreen extends Screen {
     @Override
     protected void init() {
         text = addRenderableWidget(new MultiLineTextWidget(0, height/6, Component.translatable(SignedPaintingsClient.MODID+".domain.warning_full"), font).setCentered(true).setMaxWidth(width));
-        addRenderableWidget(new Button.Builder(Component.translatable(SignedPaintingsClient.MODID+".domain.warning_confirm"), this::confirm).bounds(width/2 - 100, height/2, 200, 20).build());
-        addRenderableWidget(new Button.Builder(Component.translatable(SignedPaintingsClient.MODID+".domain.warning_close"), this::close).bounds(width/2 - 100, height/2 + 25, 200, 20).build());
+        addRenderableWidget(Button.builder(Component.translatable(SignedPaintingsClient.MODID+".domain.warning_confirm"), this::confirm).bounds(width/2 - 100, height/2, 200, 20).build());
+        addRenderableWidget(Button.builder(Component.translatable(SignedPaintingsClient.MODID+".domain.warning_close"), this::close).bounds(width/2 - 100, height/2 + 25, 200, 20).build());
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+    public void extractRenderState(@NonNull GuiGraphicsExtractor graphics) {
         text.setPosition((width - text.getWidth())/2, height/6);
 
-        super.extractRenderState(context, mouseX, mouseY, delta);
+        super.extractRenderState(graphics);
     }
 
     public void close(Button buttonWidget) {

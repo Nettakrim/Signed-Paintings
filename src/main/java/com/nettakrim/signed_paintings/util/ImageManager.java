@@ -8,8 +8,7 @@ import com.nettakrim.signed_paintings.mixin.TextureManagerAccessor;
 import com.nettakrim.signed_paintings.rendering.OverlayInfo;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.AbstractTexture;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.renderer.texture.*;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
@@ -357,10 +356,7 @@ public class ImageManager {
 
         nativeImageBuffer.put(imageBytes);
 
-        Minecraft.getInstance().executeBlocking(() -> {
-            DynamicTexture texture = new DynamicTexture(identifier::toString, nativeImage.get());
-            Minecraft.getInstance().getTextureManager().register(identifier, texture);
-        });
+        Minecraft.getInstance().executeBlocking(() -> Minecraft.getInstance().getTextureManager().registerProvider(identifier, new ExternalTextureProvider(TextureResources.from2dImage(identifier::toString, nativeImage.get()))));
     }
 
     public static CompletableFuture<Void> saveBufferedImageAsIdentifierAsync(BufferedImage bufferedImage, Identifier identifier) {
@@ -448,11 +444,7 @@ public class ImageManager {
     }
 
     public static boolean hasImage(Identifier identifier) {
-        return getTexture(identifier) != null;
-    }
-
-    public static AbstractTexture getTexture(Identifier identifier) {
-        return ((TextureManagerAccessor)SignedPaintingsClient.client.getTextureManager()).getByPath().get(identifier);
+        return ((TextureManagerAccessor)SignedPaintingsClient.client.getTextureManager()).getByPath().containsKey(identifier);
     }
 
     public static boolean isValid(@NotNull String url) {

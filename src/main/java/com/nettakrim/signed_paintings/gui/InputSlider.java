@@ -11,7 +11,6 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Mth;
 
 public class InputSlider {
     public final InputTextFieldWidget textFieldWidget;
@@ -88,13 +87,13 @@ public class InputSlider {
 
     private void onChange(float newValue) {
         if (Float.isFinite(newValue)) {
-            value = Mth.clamp(newValue, minValue, maxValue);
+            value = Math.clamp(newValue, minValue, maxValue);
             if (onValueChanged != null) onValueChanged.accept(value);
         }
     }
 
     public void setValue(float to) {
-        value = Mth.clamp(to, minValue, maxValue);
+        value = Math.clamp(to, minValue, maxValue);
         updateTextField();
         updateSlider();
     }
@@ -104,7 +103,7 @@ public class InputSlider {
     }
 
     private void updateTextField() {
-        textFieldWidget.setResponder((s) -> {});
+        textFieldWidget.setResponder(_ -> {});
         textFieldWidget.setValue(Float.toString(value));
         textFieldWidget.moveCursorToStart(false);
         textFieldWidget.setResponder(this::onTextChanged);
@@ -155,7 +154,7 @@ public class InputSlider {
         @Override
         public boolean keyPressed(KeyEvent input) {
             if (input.input() == 263 || input.input() == 262) {
-                value = Mth.clamp(value + (input.input() == 263 ? -step : step)/(max-min), 0, 1);
+                value = Math.clamp(value + (input.input() == 263 ? -step : step)/(max-min), 0, 1);
                 applyValue();
                 return true;
             }
@@ -175,7 +174,7 @@ public class InputSlider {
 
         public void setValue(float to) {
             to = (to - min)/(max - min);
-            value = Mth.clamp(to, 0, 1);
+            value = Math.clamp(to, 0, 1);
             updateMessage();
         }
     }
