@@ -1,5 +1,8 @@
 package com.nettakrim.signed_paintings.mixin;
 
+import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.nettakrim.signed_paintings.SignedPaintingsClient;
 import com.nettakrim.signed_paintings.access.AbstractSignEditScreenAccessor;
 import com.nettakrim.signed_paintings.access.SignBlockEntityAccessor;
@@ -18,13 +21,15 @@ import net.minecraft.client.gui.components.StringWidget;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractSignEditScreen;
+import net.minecraft.client.gui.screens.inventory.SignEditScreen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.block.StandingSignBlock;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.level.block.entity.SignText;
 import net.minecraft.world.level.block.entity.SignTextSlot;
-import org.jspecify.annotations.NonNull;
+import org.joml.Matrix3x2f;
+import org.joml.Matrix3x2fStack;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -79,14 +84,21 @@ public abstract class AbstractSignEditScreenMixin extends Screen implements Abst
         super(title);
     }
 
-    // TODO: 26.4 extract sign background now implemented separately in each inheritor, title now seperate widget
+    // TODO: 26.4 title now seperate widget
     /*
     @WrapWithCondition(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;centeredText(Lnet/minecraft/client/gui/Font;Lnet/minecraft/network/chat/Component;III)V"))
     private boolean shouldRenderTitle(GuiGraphicsExtractor graphics, Font font, Component text, int x, int y, int color){
         return !isInfoCorrect();
     }
+    */
 
-    @WrapOperation(method = "extractSignBackground", at = @At(value = "INVOKE", target = "Lorg/joml/Matrix3x2fStack;translate(FF)Lorg/joml/Matrix3x2f;"))
+    @WrapWithCondition(method = "extractBackground", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/Screen;extractBackground(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V"))
+    private boolean darkenBackground(Screen instance, GuiGraphicsExtractor graphics) {
+        return !isInfoCorrect() || UIHelper.isBackgroundEnabled();
+    }
+
+    // TODO: 26.4, translate edit boxes
+    @WrapOperation(method = "extractBackground", at = @At(value = "INVOKE", target = "Lorg/joml/Matrix3x2fStack;translate(FF)Lorg/joml/Matrix3x2f;"))
     private Matrix3x2f translateForRender(Matrix3x2fStack instance, float x, float y, Operation<Matrix3x2f> original){
         if (isInfoCorrect()) {
             float offset = 0f;
@@ -102,7 +114,6 @@ public abstract class AbstractSignEditScreenMixin extends Screen implements Abst
         }
         return instance;
     }
-     */
 
     @Unique
     private PaintingInfo getInfo() {
@@ -114,13 +125,6 @@ public abstract class AbstractSignEditScreenMixin extends Screen implements Abst
     private boolean isInfoCorrect() {
         PaintingInfo info = getInfo();
         return info != null && info.isReady();
-    }
-
-    @Override
-    public void extractBackground(@NonNull GuiGraphicsExtractor context) {
-        if (!isInfoCorrect() || UIHelper.isBackgroundEnabled()) {
-            super.extractBackground(context);
-        }
     }
 
     @Inject(at = @At("TAIL"), method = "init")
