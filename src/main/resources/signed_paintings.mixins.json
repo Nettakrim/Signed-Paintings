@@ -16,6 +16,7 @@
     "SignBlockEntityRendererMixin",
     "SignBlockEntityRenderStateMixin",
     "SignEditScreenMixin",
+    "EditBoxMixin",
     "TextureManagerAccessor",
     "compat.sodium.AbstractBlockRenderContextAccessor",
     "compat.sodium.SodiumBlockRendererMixin"

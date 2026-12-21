@@ -9,6 +9,7 @@ import com.nettakrim.signed_paintings.rendering.SignSideInfo;
 import com.nettakrim.signed_paintings.util.ImageManager;
 import com.nettakrim.signed_paintings.util.SignByteMapper;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -78,10 +79,7 @@ public abstract class AbstractSignEditScreenMixin extends Screen implements Abst
         super(title);
     }
 
-    @Shadow
-    protected abstract void setMessage(final int line, final String newMessage);
-
-    // TODO: 26.4 extract sign background now implemented seperately in each inheritor, title now seperate widget
+    // TODO: 26.4 extract sign background now implemented separately in each inheritor, title now seperate widget
     /*
     @WrapWithCondition(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;centeredText(Lnet/minecraft/client/gui/Font;Lnet/minecraft/network/chat/Component;III)V"))
     private boolean shouldRenderTitle(GuiGraphicsExtractor graphics, Font font, Component text, int x, int y, int color){
@@ -178,7 +176,7 @@ public abstract class AbstractSignEditScreenMixin extends Screen implements Abst
 
 
     @Inject(at = @At("TAIL"), method = "<init>(Lnet/minecraft/world/level/block/entity/SignBlockEntity;Lnet/minecraft/world/level/block/entity/SignTextSlot;ZLnet/minecraft/network/chat/Component;)V")
-    private void onScreenOpen(SignBlockEntity sign, SignTextSlot slot, boolean filtered, Component title, CallbackInfo ci) {
+    private void onScreenOpen(SignBlockEntity sign, SignTextSlot slot, boolean shouldFilter, Component title, CallbackInfo ci) {
         SignedPaintingsClient.currentSignEdit = new SignEditingInfo(sign, this);
     }
 
@@ -253,12 +251,14 @@ public abstract class AbstractSignEditScreenMixin extends Screen implements Abst
             selectionStart = temp;
         }
 
+        pasteString = ChatFormatting.stripFormatting(pasteString);
+
         newMessages[line] = newMessages[line].substring(0, selectionStart) + pasteString + newMessages[line].substring(selectionEnd);
         int currentWidth = textRenderer.width(newMessages[line]);
         int cursor = selectionStart + pasteString.length();
 
         if (currentWidth < maxWidthPerLine) {
-            setMessage(line, newMessages[line]);
+            signLines[line].setValue(newMessages[line]);
             setCursorPos(line, cursor);
             return;
         }
@@ -282,7 +282,7 @@ public abstract class AbstractSignEditScreenMixin extends Screen implements Abst
         cursor = Math.clamp(cursor, 0, newMessages[cursorRow].length());
 
         for (int i = 0; i < messages.length; i++) {
-            this.messages[i] = newMessages[i];
+            signLines[i].setValue(newMessages[i]);
             this.text.setLine(i, Component.literal(this.messages[i]));
         }
 
@@ -295,13 +295,17 @@ public abstract class AbstractSignEditScreenMixin extends Screen implements Abst
 
     @Unique
     private void setCursorPos(int line, int cursor) {
-        // TODO: 26.4
-        //selectionManager.setSelectionRange(cursor, cursor);
+        setFocused(signLines[line]);
+        signLines[line].moveCursorTo(cursor, false);
     }
 
     @Unique
     private int getCurrentLine() {
-        // TODO: 26.4
+        for (int i = 0; i < signLines.length; i++) {
+            if (signLines[i].isFocused()) {
+                return i;
+            }
+        }
         return 0;
     }
 
