@@ -3,6 +3,7 @@ package com.nettakrim.signed_paintings.mixin;
 import net.minecraft.client.gui.screens.inventory.SignEditScreen;
 import org.spongepowered.asm.mixin.Mixin;
 
+// TODO: 26.4 this will be needed again, it would seem
 @Mixin(SignEditScreen.class)
 public class SignEditScreenMixin {
     /*

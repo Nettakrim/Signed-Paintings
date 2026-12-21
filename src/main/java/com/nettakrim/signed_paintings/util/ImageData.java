@@ -206,7 +206,7 @@ public class ImageData {
 
     public ImageStatus getStatus() {
         ImageStatus imageStatus = new ImageStatus();
-        // TODO: fix bytes calculation
+        // TODO: 26.4 fix bytes calculation
         // getBytes(Objects.requireNonNull(((DynamicTexture) ImageManager.getTexture(value.identifier)).getPixels()))
         images.forEach((key, value) -> imageStatus.addResolution(key, 0, value.identifier != baseIdentifier));
         imageStatus.ready = ready;

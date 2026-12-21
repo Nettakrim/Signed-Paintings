@@ -1,5 +1,7 @@
 package com.nettakrim.signed_paintings.mixin;
 
+// TODO: 26.4, multi line paste hook should come from the sign edit boxes
+/*
 import com.nettakrim.signed_paintings.SignedPaintingsClient;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -27,3 +29,4 @@ public class SelectionManagerMixin {
         ci.cancel();
     }
 }
+ */

@@ -323,8 +323,7 @@ public class SignSideInfo {
             String actualText = SignByteMapper.INITIALIZER_STRING + SignByteMapper.encode(text) + SignByteMapper.DELIMITER + extraText;
 
             SignedPaintingsClient.currentSignEdit.screen.signedPaintings$clear(false);
-            int newSelection = SignedPaintingsClient.currentSignEdit.screen.signedPaintings$paste(actualText, 0, 0, true);
-            SignedPaintingsClient.currentSignEdit.selectionManager.setSelectionRange(newSelection, newSelection);
+            SignedPaintingsClient.currentSignEdit.screen.signedPaintings$paste(actualText, 0, 0, true);
         }
 
         private String getShortFloatString(float value) {

@@ -1,8 +1,5 @@
 package com.nettakrim.signed_paintings.mixin;
 
-import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.nettakrim.signed_paintings.SignedPaintingsClient;
 import com.nettakrim.signed_paintings.access.AbstractSignEditScreenAccessor;
 import com.nettakrim.signed_paintings.access.SignBlockEntityAccessor;
@@ -18,19 +15,14 @@ import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.StringWidget;
 import net.minecraft.client.gui.components.Tooltip;
-import net.minecraft.client.gui.font.TextFieldHelper;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractSignEditScreen;
-import net.minecraft.client.gui.screens.inventory.SignEditScreen;
-import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.block.StandingSignBlock;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.level.block.entity.SignText;
 import net.minecraft.world.level.block.entity.SignTextSlot;
-import org.joml.Matrix3x2f;
-import org.joml.Matrix3x2fStack;
 import org.jspecify.annotations.NonNull;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -38,7 +30,6 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
@@ -50,29 +41,20 @@ import java.util.ArrayList;
 
 @Mixin(AbstractSignEditScreen.class)
 public abstract class AbstractSignEditScreenMixin extends Screen implements AbstractSignEditScreenAccessor {
-
-    @Final
-    @Shadow
-    private SignText.Mutable text;
-
-    @Final
-    @Shadow
-    private String[] messages;
-
-    @Final
-    @Shadow
+    @Final @Shadow
     protected SignBlockEntity sign;
 
-    @Final
-    @Shadow
+    @Final @Shadow
+    private SignText.Mutable text;
+
+    @Final @Shadow
+    private String[] messages;
+
+    @Final @Shadow
     private SignTextSlot slot;
 
-    @Shadow
-    private int line;
-
-    @Final
-    @Shadow
-    private TextFieldHelper signField;
+    @Final @Shadow
+    private AbstractSignEditScreen.SignLineEditBox[] signLines;
 
     @Unique
     private String url = null;
@@ -97,9 +79,10 @@ public abstract class AbstractSignEditScreenMixin extends Screen implements Abst
     }
 
     @Shadow
-    protected abstract void setMessage(String message);
+    protected abstract void setMessage(final int line, final String newMessage);
 
-    // TODO: extract sign background now implemented seperately in each inheritor, title now seperate widget
+    // TODO: 26.4 extract sign background now implemented seperately in each inheritor, title now seperate widget
+    /*
     @WrapWithCondition(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;centeredText(Lnet/minecraft/client/gui/Font;Lnet/minecraft/network/chat/Component;III)V"))
     private boolean shouldRenderTitle(GuiGraphicsExtractor graphics, Font font, Component text, int x, int y, int color){
         return !isInfoCorrect();
@@ -121,6 +104,7 @@ public abstract class AbstractSignEditScreenMixin extends Screen implements Abst
         }
         return instance;
     }
+     */
 
     @Unique
     private PaintingInfo getInfo() {
@@ -168,7 +152,8 @@ public abstract class AbstractSignEditScreenMixin extends Screen implements Abst
         addWidget(backgroundClick);
         UIHelper.addBackground(backgroundClick);
 
-        SignedPaintingsClient.currentSignEdit.setSelectionManager(signField);
+        // TODO: 26.4 remove perhaps?
+        //SignedPaintingsClient.currentSignEdit.setSelectionManager(signField);
 
         boolean correct = isInfoCorrect();
         signedPaintings$setVisibility(correct);
@@ -203,36 +188,14 @@ public abstract class AbstractSignEditScreenMixin extends Screen implements Abst
     }
 
     @Inject(at = @At("HEAD"), method = "keyPressed", cancellable = true)
-    private void onKeyPress(KeyEvent input, CallbackInfoReturnable<Boolean> cir) {
+    private void onKeyPress(KeyEvent event, CallbackInfoReturnable<Boolean> cir) {
         for (InputSlider slider : UIHelper.getInputSliders()) {
-            if (slider != null && slider.isFocused() && slider.keyPressed(input)) {
+            if (slider != null && slider.isFocused() && slider.keyPressed(event)) {
                 cir.setReturnValue(true);
                 cir.cancel();
                 return;
             }
         }
-    }
-
-    @Inject(at = @At("HEAD"), method = "charTyped", cancellable = true)
-    private void onCharType(CharacterEvent input, CallbackInfoReturnable<Boolean> cir) {
-        for (InputSlider slider : UIHelper.getInputSliders()) {
-            if (slider != null && slider.isFocused() && slider.charTyped(input)) {
-                cir.setReturnValue(true);
-                cir.cancel();
-                return;
-            }
-        }
-    }
-
-    @ModifyVariable(at = @At("STORE"), method = "extractSignText", name = "showCursor")
-    private boolean stopTextCaret(boolean showCursor) {
-        for (InputSlider slider : UIHelper.getInputSliders()) {
-            if (slider != null && slider.isFocused() && signField != null) {
-                signField.setSelectionPos(signField.getCursorPos());
-                return false;
-            }
-        }
-        return showCursor;
     }
 
     @Override
@@ -244,11 +207,11 @@ public abstract class AbstractSignEditScreenMixin extends Screen implements Abst
         if (setText) {
             this.sign.setText(this.text.asImmutable(), this.slot);
         }
-        this.line = 0;
+        setCursorPos(0,0);
     }
 
     @Override
-    public int signedPaintings$paste(String pasteString, int selectionStart, int selectionEnd, boolean setText) {
+    public void signedPaintings$paste(String pasteString, int selectionStart, int selectionEnd, boolean setText) {
         int maxWidthPerLine = this.sign.getMaxTextLineWidth();
         Font textRenderer = SignedPaintingsClient.client.font;
 
@@ -280,6 +243,8 @@ public abstract class AbstractSignEditScreenMixin extends Screen implements Abst
         String[] newMessages = new String[messages.length];
         System.arraycopy(messages, 0, newMessages, 0, messages.length);
 
+        int line = getCurrentLine();
+
         selectionStart = Math.clamp(selectionStart, 0, newMessages[line].length());
         selectionEnd = Math.clamp(selectionEnd, 0, newMessages[line].length());
         if (selectionStart > selectionEnd) {
@@ -293,8 +258,9 @@ public abstract class AbstractSignEditScreenMixin extends Screen implements Abst
         int cursor = selectionStart + pasteString.length();
 
         if (currentWidth < maxWidthPerLine) {
-            setMessage(newMessages[line]);
-            return cursor;
+            setMessage(line, newMessages[line]);
+            setCursorPos(line, cursor);
+            return;
         }
 
         int cursorRow = line;
@@ -324,8 +290,19 @@ public abstract class AbstractSignEditScreenMixin extends Screen implements Abst
             this.sign.setText(this.text.asImmutable(), this.slot);
         }
 
-        line = cursorRow;
-        return cursor;
+        setCursorPos(cursorRow, cursor);
+    }
+
+    @Unique
+    private void setCursorPos(int line, int cursor) {
+        // TODO: 26.4
+        //selectionManager.setSelectionRange(cursor, cursor);
+    }
+
+    @Unique
+    private int getCurrentLine() {
+        // TODO: 26.4
+        return 0;
     }
 
     @Unique
@@ -392,8 +369,7 @@ public abstract class AbstractSignEditScreenMixin extends Screen implements Abst
         }
 
         signedPaintings$clear(false);
-        int newSelection = signedPaintings$paste(SignByteMapper.INITIALIZER_STRING + SignByteMapper.encode(url), 0, 0, false);
-        signField.setSelectionRange(newSelection, newSelection);
+        signedPaintings$paste(SignByteMapper.INITIALIZER_STRING + SignByteMapper.encode(url), 0, 0, false);
 
         SignSideInfo info = ((SignBlockEntityAccessor) this.sign).signedPaintings$getSideInfo(this.slot == SignTextSlot.FRONT);
         info.loadPainting(this.slot == SignTextSlot.FRONT, this.sign, true);
@@ -419,7 +395,7 @@ public abstract class AbstractSignEditScreenMixin extends Screen implements Abst
             // litematica sets text before the edit screen appears when touching a sign in a schematic
             // doing nothing here causes everything to break moments later
             // just force closing the screen stops this
-            // TODO: fix this properly?
+            // TODO: 26.4 update, and or fix it properly
             //Minecraft.getInstance().schedule(() -> Minecraft.getInstance().setScreenAndShow(null));
             //signField = new TextFieldHelper(() -> "", (s) -> {}, () -> "", (s) -> {}, (s) -> true);
             //onInit(null);

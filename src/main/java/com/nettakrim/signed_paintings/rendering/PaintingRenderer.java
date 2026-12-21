@@ -111,7 +111,7 @@ public class PaintingRenderer {
         matrices.translate(0.0f, 0.0f, -0.5f);
 
         if (info.hasTranslucency()) {
-            // TODO: this
+            // TODO: this -- 26.4: perhaps irrelevant now? translucency may be handled well now
             // queueing seems to cause more problems than it solves (i think its currently not correctly happening after everything)
             //queueTranslucentRender(matrices.peek().copy(), info, light);
             renderPainting(matrices, queue, info, light, RenderTypes.entityTranslucent(info.getImageIdentifier()));
