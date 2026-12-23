@@ -19,6 +19,7 @@ import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.StringWidget;
 import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.layouts.LinearLayout;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractSignEditScreen;
 import net.minecraft.client.gui.screens.inventory.SignEditScreen;
@@ -63,6 +64,9 @@ public abstract class AbstractSignEditScreenMixin extends Screen implements Abst
     @Final @Shadow
     private AbstractSignEditScreen.SignLineEditBox[] signLines;
 
+    @Shadow
+    @Final
+    private LinearLayout content;
     @Unique
     private String url = null;
 
@@ -120,7 +124,7 @@ public abstract class AbstractSignEditScreenMixin extends Screen implements Abst
         return info != null && info.isReady();
     }
 
-    @Inject(at = @At("TAIL"), method = "init")
+    @Inject(at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/inventory/AbstractSignEditScreen;repositionElements()V"), method = "init")
     private void onInit(CallbackInfo ci) {
         if (!this.children().isEmpty()) {
             defaultUI = new ArrayList<>();
@@ -135,14 +139,11 @@ public abstract class AbstractSignEditScreenMixin extends Screen implements Abst
             addWidget(widget);
         }
 
-        int y = FabricLoader.getInstance().isModLoaded("stendhal") ? 40 : (this.height / 4 + 144);
-
-        disclaimer = new StringWidget(0, y-43, this.width, 25, Component.empty(), font);
+        disclaimer = new StringWidget(0, 0, this.width, 25, Component.empty(), font);
         disclaimer.setVisible(false);
         addRenderableWidget(disclaimer);
 
-        // TODO: 26.4, wrong position for layout
-        createButton = Button.builder(Component.translatable(SignedPaintingsClient.MODID + ".create_prompt"), _ -> this.createPainting()).bounds(this.width / 2 - 100, y-25, 200, 20).build();
+        createButton = Button.builder(Component.translatable(SignedPaintingsClient.MODID + ".create_prompt"), _ -> this.createPainting()).bounds(this.width / 2 - 100, 0, 200, 20).build();
         addRenderableWidget(createButton);
         addWidget(createButton);
 
@@ -171,6 +172,25 @@ public abstract class AbstractSignEditScreenMixin extends Screen implements Abst
         }
     }
 
+    @Inject(at = @At("TAIL"), method = "repositionElements")
+    private void onRepositionElements(CallbackInfo ci) {
+        // TODO: reposition ui helper elements
+        int y;
+        if (FabricLoader.getInstance().isModLoaded("stendhal")) {
+            y = this.height - 125;
+        } else {
+            y = this.height - (this.height / 4);
+        }
+
+        if (y < this.height/2 + this.content.getHeight() / 2 + 20 || y > this.height-30) {
+            y = 44;
+        }
+
+        disclaimer.setY(y-20);
+        disclaimer.setWidth(this.width);
+        createButton.setX(this.width / 2 - 100);
+        createButton.setY(y);
+    }
 
     @Inject(at = @At("TAIL"), method = "<init>(Lnet/minecraft/world/level/block/entity/SignBlockEntity;Lnet/minecraft/world/level/block/entity/SignTextSlot;ZLnet/minecraft/network/chat/Component;)V")
     private void onScreenOpen(SignBlockEntity sign, SignTextSlot slot, boolean shouldFilter, Component title, CallbackInfo ci) {
