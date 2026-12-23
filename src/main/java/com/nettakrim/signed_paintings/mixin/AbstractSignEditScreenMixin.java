@@ -3,6 +3,8 @@ package com.nettakrim.signed_paintings.mixin;
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Share;
+import com.llamalad7.mixinextras.sugar.ref.LocalBooleanRef;
 import com.nettakrim.signed_paintings.SignedPaintingsClient;
 import com.nettakrim.signed_paintings.access.AbstractSignEditScreenAccessor;
 import com.nettakrim.signed_paintings.access.SignBlockEntityAccessor;
@@ -15,10 +17,12 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.TextAlignment;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.StringWidget;
 import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.layouts.LinearLayout;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractSignEditScreen;
@@ -67,6 +71,13 @@ public abstract class AbstractSignEditScreenMixin extends Screen implements Abst
     @Shadow
     @Final
     private LinearLayout content;
+
+    @Shadow
+    protected abstract int getSignTextSpacing();
+
+    @Shadow
+    protected abstract int getSignTextYOffset();
+
     @Unique
     private String url = null;
 
@@ -94,9 +105,8 @@ public abstract class AbstractSignEditScreenMixin extends Screen implements Abst
         return !isInfoCorrect() || UIHelper.isBackgroundEnabled();
     }
 
-    // TODO: 26.4, translate edit boxes
     @WrapOperation(method = "extractBackground", at = @At(value = "INVOKE", target = "Lorg/joml/Matrix3x2fStack;translate(FF)Lorg/joml/Matrix3x2f;"))
-    private Matrix3x2f translateForRender(Matrix3x2fStack instance, float x, float y, Operation<Matrix3x2f> original){
+    private Matrix3x2f translateForRender(Matrix3x2fStack instance, float x, float y, Operation<Matrix3x2f> original, @Share("correct")LocalBooleanRef isCorrect){
         if (isInfoCorrect()) {
             float offset = 0f;
             //noinspection ConstantValue,EqualsBetweenInconvertibleTypes
@@ -104,12 +114,26 @@ public abstract class AbstractSignEditScreenMixin extends Screen implements Abst
                 offset = sign.getBlockState().getBlock() instanceof StandingSignBlock ? -16.0f : -4.0f;
             }
             // 97.5 is centered, but it looks a bit weird, deliberately offcentering it ends up looking better
-            original.call(instance, 86f, 38.0f + offset);
+            original.call(instance, 86f, 50.0f + offset);
             instance.scale(0.5f, 0.5f);
+            instance.pushMatrix();
+            isCorrect.set(true);
         } else {
             original.call(instance, x, y);
         }
         return instance;
+    }
+
+    // text being moved to edit boxes caused too many issues (hard to move, messed up dragging input sliders), so instead im just rendering static text
+    // TODO: fix properly?
+    @Inject(method = "extractBackground", at = @At(value = "INVOKE", target = "Lorg/joml/Matrix3x2fStack;popMatrix()Lorg/joml/Matrix3x2fStack;"))
+    private void drawTranslatedText(GuiGraphicsExtractor graphics, CallbackInfo ci, @Share("correct")LocalBooleanRef isCorrect) {
+        if (isCorrect.get()) {
+            graphics.pose().popMatrix();
+            for (int i = 0; i < signLines.length; i++) {
+                graphics.textRenderer().accept(TextAlignment.CENTER, 0, i * getSignTextSpacing() - 20 + getSignTextYOffset(), Component.literal(messages[i]).withColor(0).withoutShadow());
+            }
+        }
     }
 
     @Unique
@@ -128,8 +152,11 @@ public abstract class AbstractSignEditScreenMixin extends Screen implements Abst
     private void onInit(CallbackInfo ci) {
         if (!this.children().isEmpty()) {
             defaultUI = new ArrayList<>();
-            defaultUI.add((AbstractWidget)this.children().getFirst());
-            defaultUI.add((AbstractWidget)this.children().getLast());
+            for (GuiEventListener guiEventListener : this.children()) {
+                if (guiEventListener instanceof AbstractWidget abstractWidget) {
+                    defaultUI.add(abstractWidget);
+                }
+            }
         }
 
         UIHelper.init(slot == SignTextSlot.FRONT, this, (SignBlockEntityAccessor) sign);
