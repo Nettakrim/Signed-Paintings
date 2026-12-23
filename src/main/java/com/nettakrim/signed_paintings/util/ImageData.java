@@ -166,7 +166,7 @@ public class ImageData {
             if (!loadingImages.add(identifier))
                 return identifier;
 
-            ImageManager.saveBufferedImageAsIdentifierAsync(bufferedImage, identifier).handleAsync((v, e) -> {
+            ImageManager.saveBufferedImageAsIdentifierAsync(bufferedImage, identifier).handleAsync((_, e) -> {
                 if (e != null) {
                     loadingImages.remove(identifier);
                     return null;
@@ -206,16 +206,9 @@ public class ImageData {
 
     public ImageStatus getStatus() {
         ImageStatus imageStatus = new ImageStatus();
-        // TODO: 26.4 fix bytes calculation
-        // getBytes(Objects.requireNonNull(((DynamicTexture) ImageManager.getTexture(value.identifier)).getPixels()))
-        images.forEach((key, value) -> imageStatus.addResolution(key, 0, value.identifier != baseIdentifier));
+        images.forEach((key, value) -> imageStatus.addResolution(key, 4L*key.x*key.y, value.identifier != baseIdentifier));
         imageStatus.ready = ready;
         return imageStatus;
-    }
-
-    private long getBytes(NativeImage image) {
-        long bytesPerPixel = image.format().components();
-        return image.getWidth()*image.getHeight()*bytesPerPixel;
     }
 
     public boolean checkRenderTime(int expireVram, int expireFully) {
