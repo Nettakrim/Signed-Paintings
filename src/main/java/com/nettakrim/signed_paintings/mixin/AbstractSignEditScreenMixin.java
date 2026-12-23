@@ -44,6 +44,7 @@ import java.net.URI;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.List;
 
 @Mixin(AbstractSignEditScreen.class)
 public abstract class AbstractSignEditScreenMixin extends Screen implements AbstractSignEditScreenAccessor {
@@ -78,19 +79,11 @@ public abstract class AbstractSignEditScreenMixin extends Screen implements Abst
     private AbstractWidget createButton;
 
     @Unique
-    private AbstractWidget doneButton;
+    private List<AbstractWidget> defaultUI;
 
     protected AbstractSignEditScreenMixin(Component title) {
         super(title);
     }
-
-    // TODO: 26.4 title now seperate widget
-    /*
-    @WrapWithCondition(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;centeredText(Lnet/minecraft/client/gui/Font;Lnet/minecraft/network/chat/Component;III)V"))
-    private boolean shouldRenderTitle(GuiGraphicsExtractor graphics, Font font, Component text, int x, int y, int color){
-        return !isInfoCorrect();
-    }
-    */
 
     @WrapWithCondition(method = "extractBackground", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/Screen;extractBackground(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V"))
     private boolean darkenBackground(Screen instance, GuiGraphicsExtractor graphics) {
@@ -130,7 +123,9 @@ public abstract class AbstractSignEditScreenMixin extends Screen implements Abst
     @Inject(at = @At("TAIL"), method = "init")
     private void onInit(CallbackInfo ci) {
         if (!this.children().isEmpty()) {
-            doneButton = (AbstractWidget) this.children().getFirst();
+            defaultUI = new ArrayList<>();
+            defaultUI.add((AbstractWidget)this.children().getFirst());
+            defaultUI.add((AbstractWidget)this.children().getLast());
         }
 
         UIHelper.init(slot == SignTextSlot.FRONT, this, (SignBlockEntityAccessor) sign);
@@ -153,9 +148,6 @@ public abstract class AbstractSignEditScreenMixin extends Screen implements Abst
         BackgroundClick backgroundClick = new BackgroundClick(UIHelper.getInputSliders(), width, height);
         addWidget(backgroundClick);
         UIHelper.addBackground(backgroundClick);
-
-        // TODO: 26.4 remove perhaps?
-        //SignedPaintingsClient.currentSignEdit.setSelectionManager(signField);
 
         boolean correct = isInfoCorrect();
         signedPaintings$setVisibility(correct);
@@ -387,27 +379,28 @@ public abstract class AbstractSignEditScreenMixin extends Screen implements Abst
 
     @Override
     public void signedPaintings$setVisibility(boolean to) {
-        for (AbstractWidget clickableWidget : UIHelper.getButtons()) {
-            clickableWidget.setVisible(to);
+        for (AbstractWidget abstractWidget : UIHelper.getButtons()) {
+            abstractWidget.setVisible(to);
         }
 
-        if (doneButton != null) {
-            doneButton.setVisible(!to);
-        } else {
-            // stendhal compat
-            if (createButton == null) {
-                onInit(null);
-                return;
-            }
-
-            // litematica sets text before the edit screen appears when touching a sign in a schematic
-            // doing nothing here causes everything to break moments later
-            // just force closing the screen stops this
-            // TODO: 26.4 update, and or fix it properly
-            //Minecraft.getInstance().schedule(() -> Minecraft.getInstance().setScreenAndShow(null));
-            //signField = new TextFieldHelper(() -> "", (s) -> {}, () -> "", (s) -> {}, (s) -> true);
-            //onInit(null);
+        for (AbstractWidget abstractWidget : defaultUI) {
+            abstractWidget.setVisible(!to);
         }
+
+        // TODO: 26.4 check stendhal
+        // stendhal compat
+        if (createButton == null) {
+            onInit(null);
+            return;
+        }
+
+        // litematica sets text before the edit screen appears when touching a sign in a schematic
+        // doing nothing here causes everything to break moments later
+        // just force closing the screen stops this
+        // TODO: 26.4 update, and or fix it properly
+        //Minecraft.getInstance().schedule(() -> Minecraft.getInstance().setScreenAndShow(null));
+        //signField = new TextFieldHelper(() -> "", (s) -> {}, () -> "", (s) -> {}, (s) -> true);
+        //onInit(null);
     }
 
     @Override
