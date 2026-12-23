@@ -369,7 +369,7 @@ public abstract class AbstractSignEditScreenMixin extends Screen implements Abst
         }
 
         signedPaintings$clear(false);
-        signedPaintings$paste(SignByteMapper.INITIALIZER_STRING + SignByteMapper.encode(url), 0, 0, true);
+        signedPaintings$paste(SignByteMapper.INITIALIZER_STRING + SignByteMapper.encode(url), 0, 0, false);
 
         SignSideInfo info = ((SignBlockEntityAccessor) this.sign).signedPaintings$getSideInfo(this.slot == SignTextSlot.FRONT);
         info.loadPainting(this.slot == SignTextSlot.FRONT, this.sign, true);
