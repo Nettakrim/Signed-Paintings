@@ -141,6 +141,7 @@ public abstract class AbstractSignEditScreenMixin extends Screen implements Abst
         disclaimer.setVisible(false);
         addRenderableWidget(disclaimer);
 
+        // TODO: 26.4, wrong position for layout
         createButton = Button.builder(Component.translatable(SignedPaintingsClient.MODID + ".create_prompt"), _ -> this.createPainting()).bounds(this.width / 2 - 100, y-25, 200, 20).build();
         addRenderableWidget(createButton);
         addWidget(createButton);
