@@ -140,7 +140,6 @@ public class ImageData {
 
         if (working) {
             if (workingIdentifier == null) return null;
-            // TODO: 26.4 working images are leaking memory
             workingRenderTime = SignedPaintingsClient.imageManager.renderTime;
             if (width != workingWidth || height != workingHeight) {
                 workingWidth = width;

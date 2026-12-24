@@ -5,6 +5,7 @@ import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import com.nettakrim.signed_paintings.SignedPaintingsClient;
 import com.nettakrim.signed_paintings.gui.UIHelper;
 import com.nettakrim.signed_paintings.mixin.TextureManagerAccessor;
+import com.nettakrim.signed_paintings.rendering.NativeImageTextureProvider;
 import com.nettakrim.signed_paintings.rendering.OverlayInfo;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
@@ -356,7 +357,7 @@ public class ImageManager {
 
         nativeImageBuffer.put(imageBytes);
 
-        Minecraft.getInstance().executeBlocking(() -> Minecraft.getInstance().getTextureManager().registerProvider(identifier, new ExternalTextureProvider(TextureResources.from2dImage(identifier::toString, nativeImage.get()))));
+        Minecraft.getInstance().executeBlocking(() -> Minecraft.getInstance().getTextureManager().registerProvider(identifier, new NativeImageTextureProvider(identifier, nativeImage.get())));
     }
 
     public static CompletableFuture<Void> saveBufferedImageAsIdentifierAsync(BufferedImage bufferedImage, Identifier identifier) {
