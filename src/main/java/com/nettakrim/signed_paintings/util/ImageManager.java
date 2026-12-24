@@ -357,7 +357,7 @@ public class ImageManager {
 
         nativeImageBuffer.put(imageBytes);
 
-        Minecraft.getInstance().executeBlocking(() -> Minecraft.getInstance().getTextureManager().registerProvider(identifier, new NativeImageTextureProvider(identifier, nativeImage.get())));
+        Minecraft.getInstance().executeBlocking(() -> Minecraft.getInstance().getTextureManager().registerProvider(identifier, new NativeImageTextureProvider(nativeImage.get())));
     }
 
     public static CompletableFuture<Void> saveBufferedImageAsIdentifierAsync(BufferedImage bufferedImage, Identifier identifier) {
