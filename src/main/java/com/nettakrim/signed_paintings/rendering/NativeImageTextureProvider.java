@@ -6,8 +6,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
 import org.jspecify.annotations.NonNull;
 
-import java.io.IOException;
-
 public class NativeImageTextureProvider extends TextureProvider2d {
     private final NativeImage nativeImage;
 
@@ -17,7 +15,7 @@ public class NativeImageTextureProvider extends TextureProvider2d {
     }
 
     @Override
-    public @NonNull TextureContents prepareState(@NonNull ResourceManager resourceManager, @NonNull Identifier identifier) throws IOException {
+    public @NonNull TextureContents prepareState(@NonNull ResourceManager resourceManager, @NonNull Identifier identifier) {
         return new TextureContents(nativeImage, null);
     }
 }
