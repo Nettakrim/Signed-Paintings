@@ -6,6 +6,7 @@ import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.network.chat.Component;
+import org.jspecify.annotations.NonNull;
 
 public class BackgroundClick extends AbstractWidget {
     private final InputSlider[] sliders;
@@ -16,13 +17,13 @@ public class BackgroundClick extends AbstractWidget {
     }
 
     @Override
-    protected void extractWidgetRenderState(GuiGraphicsExtractor graphics) {}
+    protected void extractWidgetRenderState(@NonNull GuiGraphicsExtractor graphics) {}
 
     @Override
-    protected void updateWidgetNarration(NarrationElementOutput builder) {}
+    protected void updateWidgetNarration(@NonNull NarrationElementOutput builder) {}
 
     @Override
-    public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
+    public boolean mouseClicked(@NonNull MouseButtonEvent click, boolean doubled) {
         if (!(visible && isValidClickButton(click.buttonInfo()))) return false;
         for (InputSlider inputSlider : sliders) {
             if (inputSlider.isFocused()) return true;
@@ -31,5 +32,5 @@ public class BackgroundClick extends AbstractWidget {
     }
 
     @Override
-    public void playDownSound(SoundManager soundManager) {}
+    public void playDownSound(@NonNull SoundManager soundManager) {}
 }

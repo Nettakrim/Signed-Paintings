@@ -355,11 +355,6 @@ public abstract class AbstractSignEditScreenMixin extends Screen implements Abst
 
     @Unique
     private void updateCreateButton(boolean isExisting) {
-        // stendhal compat
-        if (createButton == null) {
-            onInit(null);
-        }
-
         int start = url.indexOf('/')+2;
         domain = url.substring(0, url.substring(start).indexOf('/')+start+1);
         boolean blocked = SignedPaintingsClient.imageManager.domainBlocked(domain);
@@ -433,13 +428,6 @@ public abstract class AbstractSignEditScreenMixin extends Screen implements Abst
 
         for (AbstractWidget abstractWidget : defaultUI) {
             abstractWidget.setVisible(!to);
-        }
-
-        // TODO: 26.4 check stendhal
-        // stendhal compat
-        if (createButton == null) {
-            onInit(null);
-            return;
         }
 
         // litematica sets text before the edit screen appears when touching a sign in a schematic
