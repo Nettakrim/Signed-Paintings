@@ -322,8 +322,8 @@ public class SignSideInfo {
                     zOffsetString + '|' + rotString; // x and z offset and rotation to the end for backwards compatibility
             String actualText = SignByteMapper.INITIALIZER_STRING + SignByteMapper.encode(text) + SignByteMapper.DELIMITER + extraText;
 
-            SignedPaintingsClient.currentSignEdit.screen.signedPaintings$clear(false);
-            SignedPaintingsClient.currentSignEdit.screen.signedPaintings$paste(actualText, 0, 0, true);
+            SignedPaintingsClient.currentSignEdit.screen.signedPaintings$clearMessages();
+            SignedPaintingsClient.currentSignEdit.screen.signedPaintings$paste(actualText, 0, 0, false);
         }
 
         private String getShortFloatString(float value) {

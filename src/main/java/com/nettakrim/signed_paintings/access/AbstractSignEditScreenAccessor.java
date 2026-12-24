@@ -3,15 +3,13 @@ package com.nettakrim.signed_paintings.access;
 import com.nettakrim.signed_paintings.rendering.SignSideInfo;
 
 public interface AbstractSignEditScreenAccessor {
-    void signedPaintings$paste(String s, int selectionStart, int selectionEnd, boolean setText);
+    void signedPaintings$paste(String s, int selectionStart, int selectionEnd, boolean setCursor);
 
-    void signedPaintings$clear(boolean setText);
+    void signedPaintings$clearMessages();
 
     void signedPaintings$setVisibility(boolean to);
 
     void signedPaintings$initSliders(SignSideInfo info);
 
     String signedPaintings$getText();
-
-    int signedPaintings$internalRenderState();
 }

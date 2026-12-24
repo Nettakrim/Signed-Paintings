@@ -124,7 +124,7 @@ public abstract class AbstractSignEditScreenMixin extends Screen implements Abst
         return instance;
     }
 
-    // text being moved to edit boxes caused too many issues (hard to move, messed up dragging input sliders), so instead im just rendering static text
+    // text being moved to edit boxes made them hard to move, so instead im just rendering static text, as it doesnt need to be edited anyway
     // TODO: fix properly?
     @Inject(method = "extractBackground", at = @At(value = "INVOKE", target = "Lorg/joml/Matrix3x2fStack;popMatrix()Lorg/joml/Matrix3x2fStack;"))
     private void drawTranslatedText(GuiGraphicsExtractor graphics, CallbackInfo ci, @Share("correct")LocalBooleanRef isCorrect) {
@@ -241,19 +241,17 @@ public abstract class AbstractSignEditScreenMixin extends Screen implements Abst
     }
 
     @Override
-    public void signedPaintings$clear(boolean setText) {
+    public void signedPaintings$clearMessages() {
         for (int i = 0; i < messages.length; i++) {
             this.messages[i] = "";
-            this.text.setLine(i, Component.literal(""));
         }
-        if (setText) {
-            this.sign.setText(this.text.asImmutable(), this.slot);
+        if (getFocused() instanceof AbstractSignEditScreen.SignLineEditBox) {
+            setFocused(null);
         }
-        setCursorPos(0,0);
     }
 
     @Override
-    public void signedPaintings$paste(String pasteString, int selectionStart, int selectionEnd, boolean setText) {
+    public void signedPaintings$paste(String pasteString, int selectionStart, int selectionEnd, boolean setCursor) {
         int maxWidthPerLine = this.sign.getMaxTextLineWidth();
         Font textRenderer = SignedPaintingsClient.client.font;
 
@@ -303,7 +301,10 @@ public abstract class AbstractSignEditScreenMixin extends Screen implements Abst
 
         if (currentWidth < maxWidthPerLine) {
             signLines[line].setValue(newMessages[line]);
-            setCursorPos(line, cursor);
+            this.text.setLine(line, Component.literal(this.messages[line]));
+            if (setCursor) {
+                setCursorPos(line, cursor);
+            }
             return;
         }
 
@@ -328,13 +329,12 @@ public abstract class AbstractSignEditScreenMixin extends Screen implements Abst
         for (int i = 0; i < messages.length; i++) {
             signLines[i].setValue(newMessages[i]);
             this.text.setLine(i, Component.literal(this.messages[i]));
-        }
-
-        if (setText) {
             this.sign.setText(this.text.asImmutable(), this.slot);
         }
 
-        setCursorPos(cursorRow, cursor);
+        if (setCursor) {
+            setCursorPos(cursorRow, cursor);
+        }
     }
 
     @Unique
@@ -416,8 +416,8 @@ public abstract class AbstractSignEditScreenMixin extends Screen implements Abst
             url += data;
         }
 
-        signedPaintings$clear(false);
-        signedPaintings$paste(SignByteMapper.INITIALIZER_STRING + SignByteMapper.encode(url), 0, 0, false);
+        signedPaintings$clearMessages();
+        signedPaintings$paste(SignByteMapper.INITIALIZER_STRING + SignByteMapper.encode(url), 0, 0, true);
 
         SignSideInfo info = ((SignBlockEntityAccessor) this.sign).signedPaintings$getSideInfo(this.slot == SignTextSlot.FRONT);
         info.loadPainting(this.slot == SignTextSlot.FRONT, this.sign, true);
@@ -463,13 +463,5 @@ public abstract class AbstractSignEditScreenMixin extends Screen implements Abst
             s.append(message);
         }
         return s.toString();
-    }
-
-    @Override
-    public int signedPaintings$internalRenderState() {
-        if (!isInfoCorrect()) {
-            return 0;
-        }
-        return sign.getBlockState().getBlock() instanceof StandingSignBlock ? -16 : -4;
     }
 }
