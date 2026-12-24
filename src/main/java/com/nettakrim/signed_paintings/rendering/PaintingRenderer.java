@@ -22,39 +22,6 @@ import org.joml.Vector3f;
 public class PaintingRenderer {
     public PaintingRenderer() {}
 
-    /*
-    private record TranslucentRenderData(MatrixStack.Entry matrixEntry, PaintingInfo info, int light) {}
-
-    private static final List<TranslucentRenderData> translucentQueue = new ArrayList<>();
-
-    public void renderTranslucentQueue(VertexConsumerProvider vertexConsumers) {
-        for (TranslucentRenderData data : translucentQueue) {
-            renderTranslucentPaintingImmediately(vertexConsumers, data);
-        }
-        translucentQueue.clear();
-    }
-
-    private static void queueTranslucentRender(MatrixStack.Entry capturedEntry, PaintingInfo info, int light) {
-        translucentQueue.add(new TranslucentRenderData(capturedEntry, info, light));
-    }
-
-    private void renderTranslucentPaintingImmediately(VertexConsumerProvider consumers, TranslucentRenderData data) {
-        Identifier image = data.info.getImageIdentifier();
-        if (!ImageManager.hasImage(image)) return;
-
-        renderPaintingImmediately(data.matrixEntry, consumers, data.info, data.light, RenderLayer.getEntityTranslucent(image));
-    }
-
-    private void renderPaintingImmediately(MatrixStack.Entry matrix, VertexConsumerProvider consumers, PaintingInfo info, int light, RenderLayer renderLayer) {
-        renderImage(matrix, consumers.getBuffer(renderLayer), info, light);
-
-        if (info.getBackType() != BackType.Type.NONE) {
-            Sprite sprite = info.getBackSprite();
-            renderBack(matrix, sprite.getTextureSpecificVertexConsumer(consumers.getBuffer(RenderLayer.getEntityCutout(sprite.getAtlasId()))), sprite, info, light);
-        }
-    }
-    */
-
     public boolean renderSignPaintings(SignRenderState renderState, PoseStack matrices, SubmitNodeCollector queue) {
         if (!SignedPaintingsClient.renderSigns) return false;
 
@@ -111,9 +78,6 @@ public class PaintingRenderer {
         matrices.translate(0.0f, 0.0f, -0.5f);
 
         if (info.hasTranslucency()) {
-            // TODO: this -- 26.4: perhaps irrelevant now? translucency may be handled well now
-            // queueing seems to cause more problems than it solves (i think its currently not correctly happening after everything)
-            //queueTranslucentRender(matrices.peek().copy(), info, light);
             renderPainting(matrices, queue, info, light, RenderTypes.entityTranslucent(info.getImageIdentifier()));
         } else {
             renderPainting(matrices, queue, info, light, RenderTypes.entityCutout(info.getImageIdentifier()));
