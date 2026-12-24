@@ -4,6 +4,7 @@ import com.nettakrim.signed_paintings.*;
 import com.nettakrim.signed_paintings.access.SignBlockEntityAccessor;
 import com.nettakrim.signed_paintings.rendering.*;
 import com.nettakrim.signed_paintings.util.ImageManager;
+import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.entity.*;
 import net.minecraft.world.level.block.state.BlockState;
@@ -14,7 +15,6 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(SignBlockEntity.class)
 public abstract class SignBlockEntityMixin extends BlockEntity implements SignBlockEntityAccessor {
@@ -108,6 +108,13 @@ public abstract class SignBlockEntityMixin extends BlockEntity implements SignBl
 
         if (!valid) {
             if (SignedPaintingsClient.currentSignEdit != null) {
+                // litematica sets text before ui is loaded
+                // TODO: fix properly? initialising widgets at this point mostly works, but the sign info doesnt load properly
+                if (!SignedPaintingsClient.currentSignEdit.screen.signedPaintings$uiIsReady()) {
+                    Minecraft.getInstance().schedule(() -> Minecraft.getInstance().setScreenAndShow(null));
+                    return;
+                }
+
                 SignedPaintingsClient.currentSignEdit.screen.signedPaintings$setVisibility(false);
             }
             info.loadPainting(front, entity, true);
@@ -115,7 +122,7 @@ public abstract class SignBlockEntityMixin extends BlockEntity implements SignBl
     }
 
     @Inject(at = @At("TAIL"), method = "loadAdditional")
-    private void onNBTRead(ValueInput view, CallbackInfo ci) {
+    private void onNBTRead(ValueInput input, CallbackInfo ci) {
         frontInfo.text = frontText;
         backInfo.text = backText;
         SignedPaintingsClient.info("nbt read "+ frontText.getMessages(false).getFirst().toString()+" at "+getBlockPos(), false);

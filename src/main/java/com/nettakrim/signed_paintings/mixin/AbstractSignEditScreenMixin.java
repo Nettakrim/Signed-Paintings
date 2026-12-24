@@ -150,12 +150,10 @@ public abstract class AbstractSignEditScreenMixin extends Screen implements Abst
 
     @Inject(at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/inventory/AbstractSignEditScreen;repositionElements()V"), method = "init")
     private void onInit(CallbackInfo ci) {
-        if (!this.children().isEmpty()) {
-            defaultUI = new ArrayList<>();
-            for (GuiEventListener guiEventListener : this.children()) {
-                if (guiEventListener instanceof AbstractWidget abstractWidget) {
-                    defaultUI.add(abstractWidget);
-                }
+        defaultUI = new ArrayList<>();
+        for (GuiEventListener guiEventListener : this.children()) {
+            if (guiEventListener instanceof AbstractWidget abstractWidget) {
+                defaultUI.add(abstractWidget);
             }
         }
 
@@ -429,14 +427,6 @@ public abstract class AbstractSignEditScreenMixin extends Screen implements Abst
         for (AbstractWidget abstractWidget : defaultUI) {
             abstractWidget.setVisible(!to);
         }
-
-        // litematica sets text before the edit screen appears when touching a sign in a schematic
-        // doing nothing here causes everything to break moments later
-        // just force closing the screen stops this
-        // TODO: 26.4 update, and or fix it properly
-        //Minecraft.getInstance().schedule(() -> Minecraft.getInstance().setScreenAndShow(null));
-        //signField = new TextFieldHelper(() -> "", (s) -> {}, () -> "", (s) -> {}, (s) -> true);
-        //onInit(null);
     }
 
     @Override
@@ -451,5 +441,10 @@ public abstract class AbstractSignEditScreenMixin extends Screen implements Abst
             s.append(message);
         }
         return s.toString();
+    }
+
+    @Override
+    public boolean signedPaintings$uiIsReady() {
+        return defaultUI != null;
     }
 }
